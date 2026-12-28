@@ -730,7 +730,7 @@ $("#send").onclick=async ()=>{ if(!state.farm){$("#pick").classList.add("show");
     });
     if(t.p!=null) q.set("premium",t.p);
     if(t.w!=null) q.set("wiesen",t.w);
-    if(_mt || (state.mode==="final" && $("#mhd").value)) q.set("mhd", mhdText());
+    if(_mt || $("#mhd").value) q.set("mhd", mhdText());
     if(state.buero){ q.set("buero","1"); q.set("pin", mPin()||""); }   // Büro-Korrektur: ohne Freigabe/Sperre, ohne Zeitlimit
     { q.set("lp", lpText()); const lbs=[$("#lpB").value].concat(MHDZ.map(z=>z.lb||"")).filter(x=>x).sort(); if(lbs.length) ls("wh_lp_last_"+state.farm, lbs[lbs.length-1]); }   // Legeperiode je Block: "05.11.2026–08.11.2026 | …"   // mehrere MHD: "28.11.2026: P 840 · W 240 | 30.11.2026: P 840 · W 0"
     const st=(t.st||[]).filter(s=>(s.p!=null||s.w!=null)&&s.nr!=null).map(s=>"Stall "+s.nr+": P"+(s.p||0)+" W"+(s.w||0));
