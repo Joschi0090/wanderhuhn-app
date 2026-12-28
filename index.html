@@ -428,8 +428,8 @@ function abholung(tag){
   const heute=new Date(); heute.setHours(0,0,0,0);
   const hd=heute.getDay()===0?7:heute.getDay();     // So=7
   let delta=DAYNUM[tagBasis(tag)]-hd;
-  if(delta<=0) delta+=7;                            // gemeldeter Tag ist immer der naechste kuenftige
-  if(String(tag).indexOf("+")>0) delta+=7;          // Woche danach
+  if(hd>=6) delta+=7;                               // Sa/So -> komplette kommende KW (Mo-Fr)
+  if(String(tag).indexOf("+")>0) delta+=7;          // nächste Kalenderwoche
   const d=new Date(heute.getFullYear(),heute.getMonth(),heute.getDate()+delta); // kalendarisch, sommer-/winterzeitfest
   return {datum:("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear(),
           kw:isoWeek(d), date:d};
@@ -571,7 +571,7 @@ function renderDays(){ [["#days",""],["#days2","+"]].forEach(([id,suf])=>{ const
     $("#wk0").textContent="Korrektur: vergangene Liefertage"+(state.buero?" (Büro: 2 Wochen, ältere über das Datumsfeld)":" (bis 7 Tage zurück)"); }
   { const bt=$("#bueroTog"); if(bt) bt.style.display=(mPin()&&state.mode==="final")?"block":"none"; }
   const kwl=suf=>[...new Set(DAYS.map(d=>abholung(d+suf)).sort((a,b)=>a.date-b.date).map(x=>x.kw))].join(" / ");
-  $("#wk1").textContent="Nächste Liefertage · KW "+kwl(""); $("#wk2").textContent="Woche danach · KW "+kwl("+"); }
+  $("#wk1").textContent="Diese Woche · KW "+kwl(""); $("#wk2").textContent="Nächste Woche · KW "+kwl("+"); }
 function selectDay(d){ state.day=d;
   document.querySelectorAll(".day").forEach(e=>e.classList.toggle("on",e.dataset.day===d));
   const rec=state.week[d]; fillInputs(rec&&rec.mode===state.mode?(rec.staelle1||rec.staelle):null);
