@@ -935,6 +935,26 @@ async function ladeStatus(){ try{ vbMeine(); }catch(e){} const box=$("#statBox")
     box.innerHTML += off.map(x=>'<div class="si o">📦 Gemeldet: <b>'+esc(x.artikel)+'</b> – '+esc(x.stand)+' ('+x.eingang+') · Wanderhuhn ist informiert.</div>').join("")
                   + erl.map(x=>'<div class="si g">✓ Verpackung <b>'+esc(x.artikel)+'</b>: vom Büro erledigt ('+x.erledigt+').</div>').join(""); }
   let geaendert=false;
+  if(Array.isArray(a.meldungen) && a.meldungen.length){
+    const allKeys=DAYS.concat(DAYS.map(d=>d+"+"));
+    a.meldungen.forEach(m=>{
+      const datum=String(m.abholung||"").replace(/^'/,"").trim();
+      const key=allKeys.find(d=>abholung(d).datum===datum);
+      if(!key) return;
+      const cur=state.week[key];
+      const srvMode=(m.art==="final"?"final":"prognose");
+      if(!cur || cur.p!==m.p || cur.w!==m.w || cur.mode!==srvMode){
+        const stArr=(m.staelle||[]).map(s=>({nr:String(s.nr),p:s.p,w:s.w}));
+        state.week[key]=Object.assign({}, cur||{}, {
+          p:m.p, w:m.w, mode:srvMode,
+          staelle:stArr.length?stArr:(cur&&cur.staelle)||[],
+          ps:m.packstelle||(cur&&cur.ps)||$("#ps").value,
+          ts:Date.now()
+        });
+        geaendert=true;
+      }
+    });
+  }
   items.forEach(x=>{ const r=state.week[x.tag]; if(!r||!r.wartet||r.wartet.id!==x.id) return;
     if(x.status==="freigegeben"){ r.p=r.wartet.p; r.w=r.wartet.w; delete r.wartet; geaendert=true; }
     if(x.status==="abgelehnt"){ delete r.wartet; geaendert=true; } });
