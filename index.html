@@ -831,7 +831,7 @@ function buildPicker(){ const g=$("#pickGrid"); g.innerHTML="";
       if(n===state.farm) b.classList.add("on");
       b.onclick=()=>setFarm(n); grid.appendChild(b); });
     g.appendChild(grid); }); }
-$("#changeFarm").onclick=e=>{e.preventDefault();$("#pick").classList.add("show");};
+$("#changeFarm").onclick=e=>{e.preventDefault(); if(window.__FARM_LOCKED) return; $("#pick").classList.add("show");};
 
 /* ===== Neu 21.10.2026: Standard-Liefertag, 08:30-Sperre, verpackte Ware, Status, Master-Zugang ===== */
 /* Standard = naechster Liefertag (morgen; Fr/Sa/So -> Mo). Vorher: heutiger Wochentag = fast immer falsch. */
@@ -1662,5 +1662,13 @@ $("#btnK").onclick=()=>pkReiter(true);
   $("#kw").textContent="Heute "+now.getDate()+". "+MONTHS[now.getMonth()]+" · Meldung für die nächste Abholung";
   {const m=new Date(now.getFullYear(),now.getMonth(),now.getDate()+CONFIG.mhdTageStandard);$("#mhd").value=m.getFullYear()+"-"+("0"+(m.getMonth()+1)).slice(-2)+"-"+("0"+m.getDate()).slice(-2);}
   buildPS(); renderDays(); buildPicker(); setMode("prognose");
-  if(hit){setFarm(hit);} else {$("#pick").classList.add("show");} })();
+  const hasDirectParam=!!(p.get("betrieb")||p.get("b")||"").trim();
+  if(hit){
+    setFarm(hit);
+    if(hasDirectParam){
+      window.__FARM_LOCKED=true;
+      const cf=$("#changeFarm"); if(cf) cf.style.display="none";
+      const pk=$("#pick"); if(pk) pk.remove();
+    }
+  } else {$("#pick").classList.add("show");} })();
 </script></body></html>
