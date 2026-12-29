@@ -866,10 +866,11 @@ const SOART=[["AH","Ab Hof M-XL",0,76,1],["AHS","Eier ab Hof S",0,414,1],["SP","
 function soGrid(i, twg, zeile){ return '<div class="vkg" style="align-items:end'+(zeile>=2?';margin-top:6px':'')+'">'+SOART.filter(a=>!!a[2]===twg&&a[4]===zeile).map(a=>
   '<label'+(a[0]==="NV"?' class="nv"':'')+'><span>'+a[1]+' <span class="anr">('+a[3]+')</span></span><input type="number" inputmode="numeric" min="0" id="so'+i+a[0]+'" placeholder="0"></label>').join("")+'</div>'; }
 const SXL_INFO='<div class="vkhint" style="margin-top:6px">ℹ️ <b>S-XL</b>: nur bis zum <b>ersten Verpacken nach der Einstallung</b> erfassen – danach gelten die Eier als <b>Inlose S</b>.</div>';
+const NV_INFO='<div class="vkhint" style="margin-top:6px;color:#7a221c">ℹ️ <b>Nicht verwertbare Eier</b> (Bruch, schmutzige Eier, …)</div>';
 function renderSO(){ const st=staelle(), cards=[...document.querySelectorAll("#mengen .stall")];
   st.forEach((s,i)=>{ const host=cards[i]; if(!host) return; const w=document.createElement("div"); w.className="vkin";
     w.innerHTML='<div class="vkt2 open" style="cursor:default">🥚 Sonstige Eier'+(st.length>1?' (Stall '+s.nr+')':'')+' <span class="vkcnt">in Stück</span></div><div class="vkpanel">'+
-      soGrid(i,false,1)+soGrid(i,false,2)+SXL_INFO+'<div class="nvbox">'+soGrid(i,false,3)+'</div>'+
+      soGrid(i,false,1)+soGrid(i,false,2)+SXL_INFO+'<div class="nvbox">'+soGrid(i,false,3)+NV_INFO+'</div>'+
       '<div class="twgbox"><div class="twgh"><span class="twgb">TWG</span>ohne Auslobungen/Zertifizierungen<small>nur eintragen, wenn du im Moment <b>keine Zertifizierung</b> hast (z. B. neue Landwirte)</small></div>'+
       soGrid(i,true,1)+soGrid(i,true,2)+'</div></div>';
     host.appendChild(w); }); }
