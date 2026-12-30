@@ -55,8 +55,8 @@ body.pkmode .app>.sec:not(.keep),body.pkmode .bar{display:none!important}
 .day{height:58px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-weight:700}
 .day .dn{font-size:10px;color:var(--muted);font-weight:600}
 .wklbl{font-size:11.5px;font-weight:750;color:var(--muted);margin:8px 2px 6px}
-/* Korrektur vergangener Liefertage (Jasmin 09.12.2026): nur bei Liefermenge */
-#wk0,#days0,#bueroBox{display:none} body.final #wk0{display:block} body.final #days0{display:grid} body.final.buero #bueroBox{display:flex}
+/* Korrektur vergangener Liefertage (Jasmin 30.12.2026): für Landwirte ausgeblendet, nur nach Büro-Freischaltung */
+#wk0,#days0,#bueroBox{display:none} body.final.buero #wk0{display:block} body.final.buero #days0{display:grid} body.final.buero #bueroBox{display:flex}
 #days0 .day{border-style:dashed}#days0 .day.on{border-style:solid}
 #bueroBox{align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:#fff4d6;border:1.5px solid #e0b400;font-size:13px;font-weight:750}
 #bueroBox input{flex:1;height:40px;border:1.5px solid #c9b98f;border-radius:10px;padding:0 8px;font-size:15px;font-family:inherit}
