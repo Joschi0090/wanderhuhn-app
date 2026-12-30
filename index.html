@@ -49,7 +49,7 @@ body.pkmode .app>.sec:not(.keep),body.pkmode .bar{display:none!important}
 .wkrow .d.o{background:var(--orangebg);color:var(--orangedk)} .wkrow .d.g{background:var(--greenbg);color:var(--greendk)}
 .wkrow .vv{flex:1;font-size:14px;font-weight:650}
 .st{font-size:10px;font-weight:800;border-radius:999px;padding:3px 8px;text-transform:uppercase;letter-spacing:.4px}
-.st.o{background:var(--orangebg);color:var(--orangedk)} .st.g{background:var(--greenbg);color:var(--greendk)}
+.st.o{background:var(--orangebg);color:var(--orangedk)} .st.g{background:var(--greenbg);color:var(--greendk)} .wkrow .d.r,.st.r{background:#fde4e1;color:#b3261e}
 .wkrow .ed{color:var(--acc);font-weight:800;font-size:13px;cursor:pointer;background:none;border:none;padding:6px 2px}
 .days{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .day{height:58px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-weight:700}
@@ -688,10 +688,10 @@ function renderVpCalc(){ if(!document.querySelector("#vpRows")) return;
 }
 function renderWeek(){ const sec=$("#weekSec"), list=$("#weekList"); const days=DAYS.concat(DAYS.map(d=>d+"+")).filter(d=>state.week[d]);
   if(!days.length){sec.style.display="none";return;} sec.style.display="block"; list.innerHTML="";
-  days.forEach(d=>{ const r=state.week[d], g=r.mode==="final", parts=[];
+  days.forEach(d=>{ const r=state.week[d], g=r.mode==="final", rej=!!r.abgelehnt, cls=rej?'r':(g?'g':'o'), parts=[];
     if(r.p!=null)parts.push("P "+fmt(r.p)); if(r.w!=null)parts.push("W "+fmt(r.w));
     const row=document.createElement("div"); row.className="wkrow";
-    row.innerHTML='<div class="d '+(g?'g':'o')+'" style="font-size:12px;line-height:1.1;text-align:center">'+tagBasis(d)+'<br><small>'+abholung(d).date.getDate()+'.'+(abholung(d).date.getMonth()+1)+'.</small></div><div class="vv">'+(parts.join(" · ")||"—")+(r.wartet?'<br><small style="color:#8a5a12;font-weight:650">⏳ angefragt: '+(r.wartet.p!=null?'P '+fmt(r.wartet.p):'')+(r.wartet.w!=null?' · W '+fmt(r.wartet.w):'')+'</small>':'')+'</div><span class="st '+(g?'g':'o')+'">'+(g?'Final':'Prognose')+'</span><button class="ed">Ändern</button>';
+    row.innerHTML='<div class="d '+cls+'" style="font-size:12px;line-height:1.1;text-align:center">'+tagBasis(d)+'<br><small>'+abholung(d).date.getDate()+'.'+(abholung(d).date.getMonth()+1)+'.</small></div><div class="vv">'+(parts.join(" · ")||"—")+(rej?'<br><small style="color:#b3261e;font-weight:700">✗ Abgelehnt von Wanderhuhn'+(r.abgelehnt.entschieden?' ('+r.abgelehnt.entschieden+')':'')+'</small>':(r.wartet?'<br><small style="color:#8a5a12;font-weight:650">⏳ angefragt: '+(r.wartet.p!=null?'P '+fmt(r.wartet.p):'')+(r.wartet.w!=null?' · W '+fmt(r.wartet.w):'')+'</small>':''))+'</div><span class="st '+cls+'">'+(rej?'Abgelehnt':(g?'Final':'Prognose'))+'</span><button class="ed">Ändern</button>';
     row.querySelector(".ed").onclick=()=>{setMode(r.mode);selectDay(d);window.scrollTo({top:0,behavior:'smooth'});};
     list.appendChild(row); }); }
 $("#send").onclick=async ()=>{ if(!state.farm){$("#pick").classList.add("show");return;}
@@ -955,9 +955,22 @@ async function ladeStatus(){ try{ vbMeine(); }catch(e){} const box=$("#statBox")
       }
     });
   }
-  items.forEach(x=>{ const r=state.week[x.tag]; if(!r||!r.wartet||r.wartet.id!==x.id) return;
-    if(x.status==="freigegeben"){ r.p=r.wartet.p; r.w=r.wartet.w; delete r.wartet; geaendert=true; }
-    if(x.status==="abgelehnt"){ delete r.wartet; geaendert=true; } });
+  const allKeysForAnf=DAYS.concat(DAYS.map(d=>d+"+"));
+  items.forEach(x=>{
+    const datum=String(x.abholung||"").replace(/^'/,"").trim();
+    const key=allKeysForAnf.find(d=>abholung(d).datum===datum) || x.tag;
+    if(x.status==="abgelehnt"){
+      if(!state.week[key]) state.week[key]={p:x.neuP,w:x.neuW,mode:"prognose",ts:Date.now()};
+      const curRej=state.week[key].abgelehnt;
+      if(!curRej || curRej.entschieden!==x.entschieden){
+        state.week[key].abgelehnt={p:x.neuP,w:x.neuW,entschieden:x.entschieden||""};
+        delete state.week[key].wartet;
+        geaendert=true;
+      }
+      return;
+    }
+    const r=state.week[key]; if(!r||!r.wartet||r.wartet.id!==x.id) return;
+    if(x.status==="freigegeben"){ r.p=r.wartet.p; r.w=r.wartet.w; delete r.wartet; delete r.abgelehnt; geaendert=true; } });
   if(geaendert){ saveWeek(); renderWeek(); updateSperre(); }
   clearTimeout(statusTimer); if(items.some(x=>x.status==="offen")) statusTimer=setTimeout(ladeStatus,60000); }
 
