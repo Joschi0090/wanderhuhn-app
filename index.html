@@ -1025,7 +1025,7 @@ const VBART=[["Etiketten",[["50","Etikett Thermal Top 31 x 22 mm","ETI-EVE KL","
     ["178","Eve Effect+ 10er weiß, unbedruckt","Weiß 10er","Palette"],["276","Eve Nestpack grau SPAR Mobile","","Palette"],["387","Eve Eihero 2 x 6er","","Palette"],
     ["29","Eierhöcker 30er Multi-K grau","","Palette"],["159","1-kg-Eierverpackung 174/100/117","","Bund"],["236","Banderole 10er","","Karton"],["38","Banderole 6er","","Karton"],
     ["48","Booklet-Neckhanger Premium-SPAR (ohne Faden)","","Stück"],["32","Eiersteige GVE","","Stück"],["254","Umkarton Würfel 180er","","Bund"],["31","Umkarton 17 (360er)","","Bund"]]],
-  ["Versand",[["77","Europalette","","Stück"],["49","Wickelfolie / Stretchfolie 15 µ","","Karton"]]]];
+  ["Versand",[["391","IFCO-BOX LLBR6413 LEER","","Stück"],["77","Europalette","","Stück"],["49","Wickelfolie / Stretchfolie 15 µ","","Karton"]]]];
 function vbRender(){ $("#vbList").innerHTML=VBART.map(([t,arts])=>'<div class="vbgt">'+t+'</div>'+arts.map(a=>{ const pal=a[3]==="Palette";
     return '<div class="vbr"><div class="an">'+esc(a[1])+' <span class="anr">('+a[0]+')</span><small>'+(a[2]?esc(a[2])+' · ':'')+a[3]+(pal?' · ab 0,5':' · ab 1')+'</small></div>'+
       '<input type="number" inputmode="decimal" min="0" step="'+(pal?"0.5":"1")+'" placeholder="0" data-vb="'+a[0]+'"></div>'; }).join("")).join("");
