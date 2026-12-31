@@ -956,17 +956,18 @@ async function ladeStatus(){ try{ vbMeine(); }catch(e){} const box=$("#statBox")
     });
   }
   const allKeysForAnf=DAYS.concat(DAYS.map(d=>d+"+"));
+  const activeDates=new Set((a.meldungen||[]).map(m=>String(m.abholung||"").replace(/^'/,"").trim()));
+  (a.abgelehnt_tage||[]).forEach(dt=>{
+    const dNorm=String(dt||"").replace(/^'/,"").trim();
+    if(!dNorm || activeDates.has(dNorm)) return;
+    const key=allKeysForAnf.find(d=>abholung(d).datum===dNorm);
+    if(key && state.week[key]){ delete state.week[key]; geaendert=true; }
+  });
   items.forEach(x=>{
     const datum=String(x.abholung||"").replace(/^'/,"").trim();
     const key=allKeysForAnf.find(d=>abholung(d).datum===datum) || x.tag;
     if(x.status==="abgelehnt"){
-      if(!state.week[key]) state.week[key]={p:x.neuP,w:x.neuW,mode:"prognose",ts:Date.now()};
-      const curRej=state.week[key].abgelehnt;
-      if(!curRej || curRej.entschieden!==x.entschieden){
-        state.week[key].abgelehnt={p:x.neuP,w:x.neuW,entschieden:x.entschieden||""};
-        delete state.week[key].wartet;
-        geaendert=true;
-      }
+      if(state.week[key] && !activeDates.has(datum)){ delete state.week[key]; geaendert=true; }
       return;
     }
     const r=state.week[key]; if(!r||!r.wartet||r.wartet.id!==x.id) return;
