@@ -880,6 +880,7 @@ function fillSO(so){ const st=staelle(); st.forEach((s,i)=>SOART.forEach(a=>{ co
   (so||[]).forEach(x=>{ const i=st.findIndex(s=>s.nr===x.nr); if(i<0) return; Object.keys(x.v).forEach(k=>{ const el=document.getElementById("so"+i+k); if(el) el.value=x.v[k]; }); }); }
 /* mit Artikelnummer, z. B. „M 10er IFCO (386)“ – Packstellen-Liste, Zusammenfassung, Master (Jasmin 18.11.2026) */
 const VKLBL={}; VKGRP.forEach(g=>g.arts.forEach(a=>{ VKLBL[a[0]]=a[1]+(g.t==="GVE IFCO"?" IFCO":g.t==="GVE Karton"?" Karton":" lose")+(ARTNR[a[0]]!=null?" ("+ARTNR[a[0]]+")":""); }));
+const SOLBL={}; SOART.forEach(a=>{ SOLBL[a[0]]=a[1]+" ("+a[3]+")"; });
 /* "Bereits verpackt" sitzt direkt im jeweiligen Stall – zum Auf-/Zuklappen (Wunsch 21.10.2026) */
 function renderVK(){ const st=staelle(), cap=vpOf(), sec=$("#vkSec"); if(sec) sec.style.display="none"; if(!st.length) return;
   const cards=[...document.querySelectorAll("#mengen .stall")];
@@ -1672,17 +1673,50 @@ async function pkLoad(ps, pre){ pre=pre||"pk"; const T=$("#"+pre+"Titel")||{set 
   SUB.textContent="Stand "+a.jetzt+" · aktualisiert sich jede Minute · KW "+kws.join(" / ")+(a.fehlt&&a.fehlt.length?" · keine Wochendatei für KW "+a.fehlt.join(", "):"");
   if(!Z.length){ LST.innerHTML='<div class="mempty">Noch keine Meldungen für die nächsten Liefertage.</div>'; weiter(); return; }
   const G={}; Z.forEach(z=>{ const k=String(z.abholung).replace(/^'/,""); (G[k]=G[k]||[]).push(z); });
-  const vkZeilen=v=>String(v||"").split(",").filter(x=>x).map(x=>{ const m=x.split("="); return m[1]+"× "+(VKLBL[m[0]]||m[0]); });
-  /* jeder Tag einzeln druckbar (Jasmin 18.11.2026) */
-  LST.innerHTML=Object.keys(G).sort((x,y)=>dat(x)-dat(y)).map(k=>'<div class="pgrp"><div class="pday"><span>'+esc((DAYNAME[G[k][0].tag]||G[k][0].tag)+", "+k)+' · '+G[k].length+' Meldung'+(G[k].length===1?'':'en')+'</span><button type="button" class="pdp" onclick="pkTagDruck(this)">🖨️ Diesen Tag drucken</button></div>'+
-    G[k].sort((x,y)=>String(x.betrieb).localeCompare(String(y.betrieb))||(+x.stall)-(+y.stall)).map(z=>{ const fin=z.art!=="prognose";
+  /* Sauberer Parser für Stall-Map "33:P6=21,W6=2;34:P6=5" sowie flaches "P6=21,W6=2" */
+  const parseKV=(raw,stall)=>{ const out={}; const s=String(raw||"").trim(); if(!s) return out;
+    const stStr=String(stall||"").trim();
+    s.split(";").forEach(blk=>{ blk=blk.trim(); if(!blk) return;
+      const ci=blk.indexOf(":"); let rest=blk;
+      if(ci>=0){ const nr=blk.slice(0,ci).trim(); if(stStr && nr!==stStr) return; rest=blk.slice(ci+1).trim(); }
+      rest.split(",").forEach(kv=>{ const p=kv.split("="); if(p.length===2){ const k=p[0].trim().toUpperCase(), v=Number(p[1]); if(k&&isFinite(v)&&v>0) out[k]=(out[k]||0)+v; } });
+    }); return out; };
+  const parseOv=(raw,stall)=>{ const s=String(raw||"").trim(); if(!s) return ""; const stStr=String(stall||"").trim();
+    const parts=s.split(";").map(x=>x.trim()).filter(Boolean);
+    if(stStr){ const hit=parts.find(x=>x.startsWith(stStr+":")); if(hit) return hit.slice(stStr.length+1).trim(); }
+    return s; };
+  const vkKeys=VKART.map(a=>a[0]), soKeys=SOART.map(a=>a[0]);
+  const isLose=k=>k==="LML"||k==="LM"||k==="LL"||k==="LMLR";
+  const fmtKV=(map,lblMap,order,unitFn)=>{ const keys=order.filter(k=>map[k]>0).concat(Object.keys(map).filter(k=>!order.includes(k)&&map[k]>0));
+    return keys.map(k=>fmt(map[k])+(unitFn?unitFn(k):"× ")+(lblMap[k]||k)); };
+  /* jeder Tag mit vollständiger Tages-Zusammenfassung über alle 23 Artikel + einzeln druckbar */
+  LST.innerHTML=Object.keys(G).sort((x,y)=>dat(x)-dat(y)).map(k=>{
+    const rows=G[k].sort((x,y)=>String(x.betrieb).localeCompare(String(y.betrieb))||(+x.stall)-(+y.stall));
+    let sumP=0, sumW=0; const sumVK={}, sumSO={};
+    rows.forEach(z=>{ sumP+=(+z.p||0); sumW+=(+z.w||0);
+      const vm=parseKV(z.verpackt,z.stall); Object.keys(vm).forEach(c=>{ sumVK[c]=(sumVK[c]||0)+vm[c]; });
+      const sm=parseKV(z.sonst,z.stall); Object.keys(sm).forEach(c=>{ sumSO[c]=(sumSO[c]||0)+sm[c]; });
+    });
+    const sumVkLines=fmtKV(sumVK,VKLBL,vkKeys,c=>isLose(c)?" Stk · ":" GVE · ");
+    const sumSoLines=fmtKV(sumSO,SOLBL,soKeys,()=>" Stk · ");
+    const summaryHtml='<div class="prow" style="background:#f4f8f5;border:1.5px solid #b8d8c4;margin-bottom:8px"><div class="h"><span>📊 Zusammenfassung '+esc(k)+'</span><span style="color:#1f6b45">'+rows.length+' Ställe</span></div>'+
+      '<div class="m">🥚 Premium gesamt: <b>'+fmt(sumP)+'</b> Stk &nbsp;·&nbsp; 🌿 Wiese gesamt: <b>'+fmt(sumW)+'</b> Stk'+
+      (sumVkLines.length?'<br><div style="margin-top:4px"><b>Verpackte &amp; lose Artikel:</b><br>'+sumVkLines.map(t=>'📦 '+esc(t)).join('<br>')+'</div>':'')+
+      (sumSoLines.length?'<br><div style="margin-top:4px"><b>Sonstige &amp; TWG-Eier:</b><br>'+sumSoLines.map(t=>'🥚 '+esc(t)).join('<br>')+'</div>':'')+
+      '</div></div>';
+    const cardsHtml=rows.map(z=>{ const fin=z.art!=="prognose";
+      const vm=parseKV(z.verpackt,z.stall), sm=parseKV(z.sonst,z.stall), ov=parseOv(z.ovum,z.stall);
+      const vkL=fmtKV(vm,VKLBL,vkKeys,c=>isLose(c)?" Stk · ":" GVE · ");
+      const soL=fmtKV(sm,SOLBL,soKeys,()=>" Stk · ");
       return '<div class="prow'+(fin?' fin':'')+'"><div class="h"><span>'+esc(z.betrieb)+(z.stall?' · Stall '+esc(z.stall):'')+'</span><span style="color:'+(fin?'#1f6b45':'#b26a12')+'">'+(fin?'final':'Prognose')+'</span></div>'+
-        /* Reihenfolge (Michael 16.11.2026): MHD → Ovum-Nummer → je Artikel eine Zeile */
         '<div class="m">'+(z.mhd?'📅 MHD <b>'+esc(deD(z.mhd))+'</b><br>':'')+
-        (z.ovum?'<span class="ov">🧾 Ovum '+esc(z.ovum)+'</span><br>':(fin?'<span style="color:#9a3324">🧾 Ovum-Nummer fehlt</span><br>':''))+
-        (fin&&z.verpackt ? vkZeilen(z.verpackt).map(t=>'📦 '+esc(t)).join('<br>')
-                         : '🥚 Premium <b>'+fmt(+z.p||0)+'</b> Stück<br>🌿 Wiesen <b>'+fmt(+z.w||0)+'</b> Stück')+
-        '<br><small style="color:var(--muted)">gemeldet '+esc(deD(z.zeit,true))+'</small></div></div>'; }).join("")+'</div>').join("");
+        (ov?'<span class="ov">🧾 Ovum '+esc(ov)+'</span><br>':(fin?'<span style="color:#9a3324">🧾 Ovum-Nummer fehlt</span><br>':''))+
+        (fin&&vkL.length ? vkL.map(t=>'📦 '+esc(t)).join('<br>')
+                         : '🥚 Premium <b>'+fmt(+z.p||0)+'</b> Stück<br>🌿 Wiesen <b>'+fmt(+z.w||0)+'</b> Stück'+(vkL.length?'<br>'+vkL.map(t=>'📦 bereits verpackt: '+esc(t)).join('<br>'):''))+
+        (soL.length?'<br>'+soL.map(t=>'🥚 '+esc(t)).join('<br>'):'')+
+        '<br><small style="color:var(--muted)">gemeldet '+esc(deD(z.zeit,true))+'</small></div></div>'; }).join("");
+    return '<div class="pgrp"><div class="pday"><span>'+esc((DAYNAME[rows[0].tag]||rows[0].tag)+", "+k)+' · '+rows.length+' Meldung'+(rows.length===1?'':'en')+'</span><button type="button" class="pdp" onclick="pkTagDruck(this)">🖨️ Diesen Tag drucken</button></div>'+summaryHtml+cardsHtml+'</div>';
+  }).join("");
   weiter(); }
 /* Reiter „Packstelle“ in der App (Jasmin 12.11.2026): alle Meldungen aus einem Pool, standardmäßig die Packstelle des eigenen Betriebs */
 function pkReiter(an){ document.body.classList.toggle("pkmode",an); $("#btnK").classList.toggle("on",an);
